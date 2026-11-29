@@ -132,12 +132,19 @@
             let
                 meta $ :meta? event
                 key $ :key event
-              if
-                and (bool? meta) meta (string? key) (= |Enter key)
-                do
-                  .prevent-default! $ :event event
-                  , true
-                , false
+              match (try-decode-map-as meta Bool)
+                (:ok checked-meta)
+                  if checked-meta
+                    match (try-decode-map-as key String)
+                      (:ok checked-key)
+                        if (= |Enter checked-key)
+                          do
+                            .prevent-default! $ :event event
+                            , true
+                          , false
+                      (:err _) false
+                    , false
+                (:err _) false
           :examples $ []
           :schema $ quote $ Fn respo.schema/RespoEvent (-> Bool) (:features :js-ffi)
       :ns $ %{} 'NsEntry (:doc |)
@@ -223,7 +230,7 @@
           :schema $ quote $ Fn (-> Unit) (:features :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
@@ -318,7 +325,7 @@
                   raise |Expected-Store
                 raise |Expected-Store
           :examples $ []
-          :schema $ quote $ Fn String (-> Store)
+          :schema $ quote $ Fn String (-> Store) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-quote-tree-and-roundtrip)
             :code $ quote $ let
                 restored $ read-stored-store "|%{} 'Store\n  :ops $ quote $\n    rect 中文 :a |b (nested 1)\n  :states $ {} $ :cursor ([])\n"
