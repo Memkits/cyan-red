@@ -33,10 +33,11 @@
         'comp-codearea $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-codearea (states)
             let
+                state-branch $ decode-map-as states $ Map Dynamic Dynamic
                 cursor $ decode-map-as
-                  .unwrap $ &map:get states :cursor
+                  .unwrap $ &map:get state-branch :cursor
                   List respo.schema/CoordKey
-                state $ match (&map:get states :data)
+                state $ match (&map:get state-branch :data)
                   (:some value)
                     decode-map-as value $ Map Tag Dynamic
                   (:none)
@@ -63,7 +64,7 @@
                         (:err message) (raise message)
                     , &unit
           :examples $ []
-          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn Branch (-> respo.schema/Component) (:generics Branch) (:features :js-ffi) (:open :decode)
         'comp-container $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-container (reel on-control!)
             let
