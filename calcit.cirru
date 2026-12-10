@@ -103,11 +103,11 @@
                   ctx $ js-cast (.get-context element |2d) CanvasContextHost
                   w $ element :offset-width
                   h $ element :offset-height
-                js-set element :width w
-                js-set element :height h
+                calcit.js/js-set element :width w
+                calcit.js/js-set element :height h
                 .clear-rect! ctx 0 0 w h
-                js-set ctx :fill-style $ hsl 200 80 80
-                js-set ctx :stroke-style |red
+                calcit.js/js-set ctx :fill-style $ hsl 200 80 80
+                calcit.js/js-set ctx :stroke-style |red
                 .move-to! ctx 10 10
                 .rect! ctx 40 40 80 80
                 .stroke! ctx
@@ -194,7 +194,7 @@
           :examples $ []
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             println "|Running mode:" $ if config/dev? |dev |release
             match
               storage-get $ .unwrap $ get config/site :storage-key
