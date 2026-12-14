@@ -39,7 +39,7 @@
                   List respo.schema/CoordKey
                 state $ match (&map:get state-branch :data)
                   (:some value)
-                    decode-map-as value $ Map Tag Dynamic
+                    decode-map-as value $ Map Tag String
                   (:none)
                     {} $ :content |
                 content $ decode-map-as
@@ -235,11 +235,13 @@
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
+                  , |ok~ |Ok
+              (js-cast hud! (Fn String JsObject (-> Unit) (:features :io :js-ffi)))
+                , |error build-errors
             , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! ()
             render-with! mount-target
@@ -278,7 +280,7 @@
           :schema $ quote UnionDef
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op
-            :states (List respo.schema/CoordKey) (Map Tag Dynamic)
+            :states (List respo.schema/CoordKey) respo.schema/StateValue
             :ops $ List $ List app.schema/CirruNode
             :hydrate-storage app.schema/Store
           :examples $ []
@@ -288,8 +290,7 @@
           :examples $ []
           :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defstruct Store
-            :states $ Map Tag Dynamic
+          :code $ quote $ defstruct Store (:states respo.schema/States)
             :ops $ List $ List app.schema/CirruNode
           :examples $ []
           :schema $ quote StructDef
@@ -298,6 +299,26 @@
             List $ List CirruNode
           :examples $ []
           :schema $ quote UnionDef
+        'edn->state-value $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn edn->state-value (v)
+            match v
+              (:nil) None
+              (:bool b) b
+              (:number n) n
+              (:string s) s
+              (:tag s) (to-tag s)
+              (:symbol s) s
+              (:list xs) (map xs edn->state-value)
+              (:set xs) (map xs edn->state-value)
+              (:map m)
+                foldl (.to-list m) ({})
+                  fn (acc pair)
+                    let
+                        k $ edn->state-value $ .unwrap (get pair 0)
+                        val $ edn->state-value $ .unwrap (get pair 1)
+                      assoc acc k val
+          :examples $ []
+          :schema $ quote $ Fn EdnValue (-> respo.schema/StateValue)
         'read-ops $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-ops (value)
             match value
@@ -311,22 +332,68 @@
             -> $ List $ List CirruNode
         'read-stored-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-stored-store (raw)
-            let
-                value $ parse-cirru-edn raw
-              if (struct? value)
+            match (try-parse-cirru-list raw)
+              (:err _) (raise |Expected-Store)
+              (:ok forms)
                 if
-                  = (&struct:get-name value) :Store
-                  let
-                      fields $ decode-map-as (&struct:to-map value) (Map Tag Dynamic)
-                    decode-map-as
-                      .assoc fields :ops $ read-ops $ decode-map-as
-                        .unwrap $ get fields :ops
-                        , StoredOps
-                      , 'app.schema/Store
+                  not= (count forms) 1
                   raise |Expected-Store
-                raise |Expected-Store
+                  let
+                      root $ .unwrap $ get forms 0
+                    match root
+                      (String _) (raise |Expected-Store)
+                      (List items)
+                        if
+                          or
+                            < (count items) 2
+                            not= (get items 0) (Some |%{})
+                            not= (get items 1) (Some |'Store)
+                          raise |Expected-Store
+                          let
+                              entries $ slice items 2
+                              parsed $ foldl entries ({})
+                                fn (acc entry)
+                                  match entry
+                                    (String _) (raise |Expected-Store)
+                                    (List pair)
+                                      if
+                                        not= (count pair) 2
+                                        raise |Expected-Store
+                                        match
+                                          .unwrap $ get pair 0
+                                          (List _) (raise |Expected-Store)
+                                          (String key)
+                                            if
+                                              or (contains? acc key)
+                                                and (not= key |:ops) (not= key |:states)
+                                              raise |Expected-Store
+                                              assoc acc key $ .unwrap $ get pair 1
+                            if
+                              not= (count parsed) 2
+                              raise |Expected-Store
+                              let
+                                  ops-node $ .unwrap $ get parsed |:ops
+                                  states-node $ .unwrap $ get parsed |:states
+                                  ops-text $ format-cirru ([] ops-node) false
+                                  states-text $ format-cirru ([] states-node) false
+                                  ops-val $ match (try-parse-cirru-edn-as ops-text StoredOps)
+                                    (:ok v) (read-ops v)
+                                    (:err _) (raise |Expected-Store)
+                                  states-val $ match (edn:parse states-text)
+                                    (:ok edn)
+                                      match edn
+                                        (:map m)
+                                          foldl (.to-list m) ({})
+                                            fn (acc pair)
+                                              let
+                                                  k $ edn->state-value $ .unwrap (get pair 0)
+                                                  val $ edn->state-value $ .unwrap (get pair 1)
+                                                assoc acc k val
+                                        _ $ raise |Expected-Store
+                                    (:err _) (raise |Expected-Store)
+                                Store :states states-val :ops ops-val
           :examples $ []
-          :schema $ quote $ Fn String (-> Store) (:open :decode)
+          :schema $ quote $ Fn String (-> Store) (:open :reflect)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-quote-tree-and-roundtrip)
             :code $ quote $ let
                 restored $ read-stored-store "|%{} 'Store\n  :ops $ quote $\n    rect 中文 :a |b (nested 1)\n  :states $ {} $ :cursor ([])\n"
@@ -349,9 +416,8 @@
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor data)
-                struct-with store $ :states $ decode-map-as
+                struct-with store $ :states $ respo.core/as-states-map
                   update-state-tree (:states store) cursor data
-                  Map Tag Dynamic
               (:ops data) (assoc store :ops data)
               (:hydrate-storage data) data
           :examples $ []

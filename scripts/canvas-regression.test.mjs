@@ -11,7 +11,7 @@ import { EffectParams } from '../js-out/respo.schema.mjs';
 const t = c.init_tags(['args', 'method', 'action', 'target', 'at-place?', 'mount', 'update', 'unmount', 'cursor', 'code', 'data', 'content', 'event', 'input', 'keydown', 'children', 'some', 'value', 'states', 'ops']);
 const map = c._$n__$M_;
 const field = (v, k) => c.option_$o_unwrap(c.get(v, k));
-const nth = (v, i) => c.option_$o_unwrap(c.nth(v, i));
+const nth = (v, i) => c.option_$o_unwrap(c.get(v, i));
 const en = c._$n_enum_$o_nth;
 const runEffect = (action, el) => {
   const effect = draw_effect(c._$L_());
@@ -19,7 +19,7 @@ const runEffect = (action, el) => {
   return field(effect, t.method)(field(effect, t.args), params);
 };
 for (const action of [t.mount, t.update]) {
-  test(`${action} Canvas effect preserves dimensions, styles and drawing calls`, () => {
+  test(`${String(action)} Canvas effect preserves dimensions, styles and drawing calls`, () => {
     const calls = [];
     const ctx = Object.fromEntries(['clearRect', 'moveTo', 'rect', 'stroke', 'fill'].map(name => [name, (...args) => { calls.push([name, ...args]); }]));
     ctx.fillStyle = ctx.strokeStyle = '#000000';
