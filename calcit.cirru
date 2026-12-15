@@ -190,6 +190,7 @@
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
               (app.schema/Op action)
                 typed/record-op updater @*reel action (generate-id!) (host/now-ms)
+            render-app!
             , &unit
           :examples $ []
         'main! $ %{} 'CodeEntry (:doc |)
@@ -204,7 +205,6 @@
                   , &unit
               (:none) &unit
             render-app!
-            add-watch! *reel :changes $ fn (reel prev) (render-app!)
             listen-devtools! |k on-control!
             add-event-listener! |beforeunload $ fn (_) (persist-storage!)
             repeat! 60 persist-storage!
@@ -232,9 +232,9 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
+                render-app!
                 (js-cast hud! (Fn String String (-> Unit) (:features :io :js-ffi)))
                   , |ok~ |Ok
               (js-cast hud! (Fn String JsObject (-> Unit) (:features :io :js-ffi)))
