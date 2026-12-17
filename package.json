@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@calcit/procs": "0.65.0-rc.2",
+    "@calcit/procs": "0.66.0-rc.4",
     "@mvc-works/codearea": "^0.0.3"
   },
   "devDependencies": {
