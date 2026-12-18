@@ -49,12 +49,12 @@
                 textarea $ {} (:value content) (:placeholder |Content)
                   :style $ .merge ui/expand ui/textarea $ {} (:font-family ui/font-code)
                   :on-input $ fn (e d!)
-                    hint-fn $ Fn respo.schema/RespoEvent
+                    fn-type $ Fn respo.schema/RespoEvent
                       Fn app.schema/Op $ -> Unit
                       -> Unit
                     d! $ app.schema/Op :states cursor $ assoc state :content (event-value e)
                   :on-keydown $ fn (e d!)
-                    hint-fn $ Fn respo.schema/RespoEvent
+                    fn-type $ Fn respo.schema/RespoEvent
                       Fn app.schema/Op $ -> Unit
                       -> Unit
                     when (submit-shortcut? e)
@@ -185,7 +185,7 @@
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io)
         'dispatch-resolved! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch-resolved! (op)
-            hint-fn $ Fn schema/ResolvedOp (-> Unit) (:features :js-ffi)
+            fn-type $ Fn schema/ResolvedOp (-> Unit) (:features :js-ffi)
             reset! *reel $ match op
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
               (app.schema/Op action)
