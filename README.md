@@ -6,6 +6,8 @@
 
 Demo http://r.tiye.me/Memkits/cyan-red/ .
 
+源码在线浏览：<a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Memkits/cyan-red" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>
+
 ### 使用者影响
 
 CLI 与 `@calcit/procs` 配对正式 0.61.0。升级后重新安装完整依赖图、生成 JS 并刷新。
