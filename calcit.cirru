@@ -30,26 +30,21 @@
         'comp-codearea $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-codearea (states)
             let
-                state-branch $ decode-map-as states $ Map Dynamic Dynamic
-                cursor $ decode-map-as
-                  .unwrap $ &map:get state-branch :cursor
-                  List respo.schema/CoordKey
-                state $ match (&map:get state-branch :data)
-                  (:some value)
-                    decode-map-as value $ Map Tag String
-                  (:none)
-                    {} $ :content |
-                content $ decode-map-as
-                  .unwrap $ get state :content
-                  , 'String
+                code-slot $ use-state states (Map Tag String)
+                  {} $ :content |
+                state $ .get code-slot
+                content $ .unwrap-or (get state :content) |
               [] (effect-code)
                 textarea $ {} (:value content) (:placeholder |Content)
                   :style $ .merge ui/expand ui/textarea $ {} (:font-family ui/font-code)
                   :on-input $ fn (e d!)
                     fn-type $ Fn respo.schema/RespoEvent
-                      Fn app.schema/Op $ -> Unit
+                      Fn *dispatch-op (-> Unit) (:features :io :state)
                       -> Unit
-                    d! $ app.schema/Op :states cursor $ assoc state :content (event-value e)
+                      :features :io :state
+                    .set! code-slot
+                      assoc state :content $ event-value e
+                      , d!
                   :on-keydown $ fn (e d!)
                     fn-type $ Fn respo.schema/RespoEvent
                       Fn app.schema/Op $ -> Unit
@@ -60,12 +55,12 @@
                           decode-map-as parsed $ List $ List app.schema/CirruNode
                         (:err message) (raise message)
                     , &unit
-          :schema $ quote $ Fn Branch (-> respo.schema/Component) (:generics Branch) (:features :js-ffi) (:open :decode)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :js-ffi) (:open :decode)
         'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control!)
             let
                 store $ :store reel
-                states store.:states
+                states $ bind-states-value-op store.:states $ fn (cursor next-state) (app.schema/Op :states cursor next-state)
                 ops store.:ops
               div
                 {} $ :style $ .merge ui/global ui/fullscreen ui/row
@@ -146,6 +141,7 @@
           app.config :refer $ dev?
           |@mvc-works/codearea :refer $ codearea
           reel.comp.reel :refer $ comp-typed-reel
+          respo.hooks :refer $ bind-states-value-op use-state
     'app.config $ %{} 'FileEntry
       :defs $ {}
         'dev? $ %{} 'CodeEntry
