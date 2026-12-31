@@ -55,7 +55,7 @@
                           decode-map-as parsed $ List $ List app.schema/CirruNode
                         (:err message) (raise message)
                     , &unit
-          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :js-ffi) (:open :decode)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :js-ffi :state) (:open :decode)
         'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control!)
             let
@@ -83,6 +83,7 @@
           :schema $ quote $ Fn
             List $ List app.schema/CirruNode
             -> respo.schema/Component
+            :features :io :state
         'draw-effect $ %{} 'CodeEntry
           :code $ quote $ defeffect draw-effect (ops) (action el at?)
             when
